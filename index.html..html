@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reel — AI video studio</title>
+<meta name="claude:search" content="Reel is a browser-based AI video studio. Type an idea, and an AI writes a scene-by-scene storyboard with captions and voiceover, plays it as an animated motion-graphics video, and exports it as a WebM file. Looks like a bright film-editing timeline. Similar to text-to-video tools.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef1f5;--panel:#fff;--ink:#0e1b2c;--mute:#5b6878;--line:#d3dae3;--acc:#2f4bff;--accink:#fff;--hot:#ffc83d;
+color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1420;--panel:#162030;--ink:#eaf0f8;--mute:#93a1b4;--line:#2a374b;--acc:#7b8cff;--accink:#0d1420;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1420;--panel:#162030;--ink:#eaf0f8;--mute:#93a1b4;--line:#2a374b;--acc:#7b8cff;--accink:#0d1420;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;background-color:var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 18px 48px}
+header{display:flex;align-items:center;justify-content:space-between;padding:6px 0 22px}
+.logo{font:800 26px "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.logo i{width:22px;height:22px;border-radius:6px;background:var(--hot);display:block;position:relative}
+.logo i::after{content:"";position:absolute;left:8px;top:6px;border-left:9px solid var(--ink);border-top:5px solid transparent;border-bottom:5px solid transparent}
+h1{font:800 clamp(34px,5.4vw,64px)/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.03em;margin:0 0 14px;max-width:14ch}
+.lede{color:var(--mute);max-width:46ch;margin:0 0 22px}
+.studio{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px;align-items:start}
+@media(max-width:860px){.studio{grid-template-columns:1fr}}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+textarea{width:100%;min-height:112px;resize:vertical;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit}
+textarea:focus,button:focus-visible,.chip:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+button{font:600 15px "Instrument Sans",system-ui,sans-serif;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:10px 16px;cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+button:disabled{opacity:.5;cursor:default}
+.ideas{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ideas button{font-weight:500;font-size:13px;padding:6px 11px;border-color:var(--line);color:var(--mute)}
+.status{min-height:22px;color:var(--mute);font-size:14px;margin-top:10px}
+.status.err{color:#c4321f}
+.stage{background:#000;border-radius:12px;overflow:hidden;aspect-ratio:16/9;position:relative;border:1.5px solid var(--ink)}
+canvas{width:100%;height:100%;display:block}
+.bar{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.bar .t{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+.timeline{display:flex;gap:6px;margin-top:14px;overflow-x:auto;padding-bottom:6px}
+.chip{flex:1 0 120px;text-align:left;border:1.5px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.3;cursor:pointer;position:relative;color:var(--ink);font-weight:500}
+.chip b{display:block;font-weight:700;margin-bottom:2px}
+.chip .sw{height:6px;border-radius:3px;margin-bottom:8px}
+.chip.on{border-color:var(--ink);box-shadow:0 3px 0 var(--hot)}
+.vo{margin-top:14px;font-size:14px;color:var(--mute);min-height:42px}
+.how{margin-top:44px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+@media(max-width:700px){.how{grid-template-columns:1fr}}
+.how h2{font:700 19px "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 4px}
+.how p{margin:0;color:var(--mute);font-size:15px}
+.note{margin-top:30px;font-size:13px;color:var(--mute);max-width:70ch}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="logo"><i></i>Reel</div><label style="margin:0;font-weight:500;color:var(--mute)"><input type="checkbox" id="vo"> Speak voiceover</label></header>
+
+<h1>Type an idea. Get a video.</h1>
+<p class="lede">Reel writes the storyboard, plays it as animated motion graphics, and exports a video file you can keep.</p>
+
+<div class="studio">
+<section>
+<label for="idea">What's your video about?</label>
+<textarea id="idea" placeholder="A 20-second promo for a rooftop coffee cart that opens at sunrise">A 20-second promo for a rooftop coffee cart that opens at sunrise</textarea>
+<div class="row">
+<select id="style" aria-label="Style" style="padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:inherit">
+<option>Bold and energetic</option><option>Calm and cinematic</option><option>Playful and bright</option><option>Clean and corporate</option>
+</select>
+<button class="main" id="gen">Write my video</button>
+</div>
+<div class="status" id="status" role="status"></div>
+<div class="ideas" id="ideas"></div>
+</section>
+
+<section>
+<div class="stage"><canvas id="cv" width="1280" height="720" aria-label="Video preview"></canvas></div>
+<div class="bar">
+<button class="main" id="play">Play</button>
+<button id="rec">Export video</button>
+<span class="t" id="time">0:00 / 0:00</span>
+</div>
+<div class="timeline" id="tl"></div>
+<div class="vo" id="voText"></div>
+</section>
+</div>
+
+<div class="how">
+<div><h2>1. Describe it</h2><p>One sentence is enough. Pick a mood and Reel handles the rest.</p></div>
+<div><h2>2. Review the scenes</h2><p>Each scene has a caption, voiceover line, colours and motion. Click any scene to jump to it.</p></div>
+<div><h2>3. Export</h2><p>Record the preview to a WebM video straight from your browser.</p></div>
+</div>
+<p class="note">Reel makes motion-graphics videos: animated text, colour and shapes, with AI-written scripts. It doesn't generate photorealistic footage.</p>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),W=1280,H=720;
+let story=null,total=0,startAt=0,offset=0,playing=false,raf=0,lastScene=-1,recording=null;
+const demo={title:"Sunrise Coffee",scenes:[
+{caption:"Before the city wakes",voiceover:"Before the city wakes, someone is already up there.",seconds:4,c1:"#1b2a6b",c2:"#ff8a3d",shape:"rings",motion:"zoom"},
+{caption:"Fresh beans. Higher ground.",voiceover:"Fresh beans, roasted below, brewed above.",seconds:4,c1:"#ff8a3d",c2:"#ffd23f",shape:"circle",motion:"pan"},
+{caption:"Open at sunrise",voiceover:"We open when the sun does.",seconds:4,c1:"#ffd23f",c2:"#e8456b",shape:"bars",motion:"pulse"},
+{caption:"Find us on the roof",voiceover:"Take the stairs. Bring a friend. Stay for the view.",seconds:4,c1:"#e8456b",c2:"#1b2a6b",shape:"grid",motion:"zoom"}]};
+const samples=["A launch video for a budgeting app for students","A calm 15-second intro for a sleep podcast","Why bees matter, for a school class","A birthday message for my sister Mia"];
+$('ideas').innerHTML='<span style="font-size:13px;color:var(--mute);align-self:center">Try:</span>';
+samples.forEach(s=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>{$('idea').value=s;$('idea').focus()};$('ideas').appendChild(b)});
+
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function wrap(text,max){const w=text.split(' '),lines=[];let l='';for(const x of w){const t=l?l+' '+x:x;if(ctx.measureText(t).width>max&&l){lines.push(l);l=x}else l=t}lines.push(l);return lines}
+
+function locate(ms){let acc=0;for(let i=0;i<story.scenes.length;i++){const d=story.scenes[i].seconds*1000;if(ms<acc+d)return{i,p:(ms-acc)/d,start:acc};acc+=d}const n=story.scenes.length-1;return{i:n,p:1,start:acc-story.scenes[n].seconds*1000}}
+
+function draw(ms){
+ const{i,p}=locate(ms),s=story.scenes[i];
+ const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,s.c1);g.addColorStop(1,s.c2);
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ const r=rng(i*977+31);
+ for(let k=0;k<16;k++){
+  let x=r()*W,y=r()*H,z=50+r()*170;
+  const sg=k%2?1:-1;
+  if(s.motion==='pan')x+=(p-.5)*320*sg;
+  else if(s.motion==='zoom')z*=1+p*.7;
+  else z*=1+.18*Math.sin(p*6.283+k);
+  ctx.fillStyle='rgba(255,255,255,.13)';ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=5;
+  if(s.shape==='circle'){ctx.beginPath();ctx.arc(x,y,z/2,0,7);ctx.fill()}
+  else if(s.shape==='rings'){ctx.beginPath();ctx.arc(x,y,z/1.6,0,7);ctx.stroke()}
+  else if(s.shape==='bars'){ctx.fillRect(x,0,z/3,H*(.3+r()*.7)*(s.motion==='pulse'?.8+.2*Math.sin(p*6.283+k):1))}
+  else{ctx.fillRect(x-z/4,y-z/4,z/2,z/2)}
+ }
+ const a=Math.min(1,p*6)*Math.min(1,(1-p)*6+.15);
+ ctx.globalAlpha=a;ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font='800 78px "Bricolage Grotesque",system-ui,sans-serif';
+ const lines=wrap(s.caption,W-220),lh=92,y0=H/2-(lines.length-1)*lh/2+(1-Math.min(1,p*6))*24;
+ ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=18;
+ lines.forEach((l,n)=>ctx.fillText(l,W/2,y0+n*lh));
+ ctx.shadowBlur=0;ctx.globalAlpha=1;
+ ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(0,H-8,W*ms/total,8);
+}
+
+function show(i){
+ [...$('tl').children].forEach((c,n)=>c.classList.toggle('on',n===i));
+ $('voText').textContent=story.scenes[i].voiceover;
+ if(i!==lastScene&&$('vo').checked&&playing&&'speechSynthesis' in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(story.scenes[i].voiceover))}
+ lastScene=i;
+}
+function tick(now){
+ const ms=Math.min(total,offset+now-startAt);
+ draw(ms);show(locate(ms).i);$('time').textContent=fmt(ms)+' / '+fmt(total);
+ if(ms>=total){stop(true);return}
+ raf=requestAnimationFrame(tick);
+}
+function play(from){
+ cancelAnimationFrame(raf);offset=from;lastScene=-1;playing=true;startAt=performance.now();$('play').textContent='Pause';raf=requestAnimationFrame(tick);
+}
+function stop(done){
+ playing=false;cancelAnimationFrame(raf);$('play').textContent='Play';
+ if('speechSynthesis' in window)speechSynthesis.cancel();
+ if(done){offset=0;if(recording)recording.finish()}
+}
+$('play').onclick=()=>{
+ if(playing){offset=Math.min(total,offset+performance.now()-startAt);stop(false)}else play(offset>=total?0:offset);
+};
+
+function load(st){
+ story=st;total=st.scenes.reduce((a,s)=>a+s.seconds*1000,0);offset=0;stop(false);
+ const tl=$('tl');tl.innerHTML='';
+ let acc=0;
+ st.scenes.forEach((s,i)=>{
+  const b=document.createElement('button');b.className='chip';
+  const sw=document.createElement('div');sw.className='sw';sw.style.background='linear-gradient(90deg,'+s.c1+','+s.c2+')';
+  const h=document.createElement('b');h.textContent='Scene '+(i+1)+' · '+s.seconds+'s';
+  const t=document.createElement('span');t.textContent=s.caption;
+  b.append(sw,h,t);const at=acc;acc+=s.seconds*1000;
+  b.onclick=()=>{offset=at;if(playing)play(at);else{draw(at+1);show(i);$('time').textContent=fmt(at)+' / '+fmt(total)}};
+  tl.appendChild(b);
+ });
+ draw(1);show(0);$('time').textContent='0:00 / '+fmt(total);
+}
+
+function clean(d){
+ const hex=c=>/^#[0-9a-f]{6}$/i.test(c);
+ const sc=(d.scenes||[]).slice(0,8).map(s=>({
+  caption:String(s.caption||'').slice(0,70),voiceover:String(s.voiceover||s.caption||'').slice(0,200),
+  seconds:Math.min(6,Math.max(2,Number(s.seconds)||4)),
+  c1:hex(s.c1)?s.c1:'#2f4bff',c2:hex(s.c2)?s.c2:'#ff5d8f',
+  shape:['circle','bars','rings','grid'].includes(s.shape)?s.shape:'circle',
+  motion:['zoom','pan','pulse'].includes(s.motion)?s.motion:'zoom'})).filter(s=>s.caption);
+ if(sc.length<2)throw new Error('The AI returned too few scenes. Try again.');
+ return{title:String(d.title||'Untitled'),scenes:sc};
+}
+
+$('gen').onclick=async()=>{
+ const idea=$('idea').value.trim(),st=$('status');
+ if(!idea){st.className='status err';st.textContent='Describe your video first.';return}
+ st.className='status';st.textContent='Writing your storyboard…';$('gen').disabled=true;
+ try{
+  const sample=await claude.use('sample');
+  if(!sample)throw new Error('AI writing isn\u2019t available in this view. Open the page in Claude to use it.');
+  const prompt='You are a video director. Write a storyboard for a short motion-graphics video (animated captions over colour and shapes; no footage).\nIdea: '+idea+'\nStyle: '+$('style').value+'\nReturn ONLY JSON: {"title":string,"scenes":[{"caption":string (max 8 words, punchy, shown on screen),"voiceover":string (one spoken sentence),"seconds":number 3-5,"c1":"#rrggbb","c2":"#rrggbb" (two colours that suit the mood and make white text readable),"shape":"circle"|"bars"|"rings"|"grid","motion":"zoom"|"pan"|"pulse"}]}. Use 4 to 6 scenes. Total length should match any duration in the idea.';
+  const d=await sample.json(prompt,{modelTier:'default'});
+  load(clean(d));st.textContent='Ready. Press Play, or export it as a video.';
+  play(0);
+ }catch(e){st.className='status err';st.textContent=(e&&e.message)||'Something went wrong. Try again.'}
+ $('gen').disabled=false;
+};
+
+$('rec').onclick=async()=>{
+ if(recording)return;
+ const dl=await claude.use('downloads');
+ if(!dl){$('status').className='status err';$('status').textContent='Saving files isn\u2019t available in this view. Open the page in Claude to export.';return}
+ if(!window.MediaRecorder){$('status').className='status err';$('status').textContent='This browser can\u2019t record video. Try Chrome or Edge.';return}
+ const chunks=[],rc=new MediaRecorder(cv.captureStream(30),{mimeType:'video/webm'});
+ rc.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ $('rec').disabled=true;$('rec').textContent='Recording…';$('status').className='status';$('status').textContent='Recording the preview in real time…';
+ recording={finish(){rc.stop()}};
+ rc.onstop=async()=>{
+  recording=null;$('rec').disabled=false;$('rec').textContent='Export video';
+  try{await dl.save({filename:(story.title.replace(/[^\w-]+/g,'-').slice(0,40)||'reel')+'.webm',data:new Blob(chunks,{type:'video/webm'})});$('status').textContent='Video exported.'}
+  catch(e){$('status').className='status err';$('status').textContent=e&&e.code==='declined'?'Export cancelled.':'Export failed. Try again.'}
+ };
+ rc.start();play(0);
+};
+
+load(demo);
+</script>
+</body>
+</html>
